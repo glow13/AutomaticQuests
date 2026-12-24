@@ -1,12 +1,15 @@
 #include "AutomaticQuestManager.hpp"
 #include "AutomaticQuestNotification.hpp"
 
+#include <Geode/Geode.hpp>
+
+using namespace geode::prelude;
+
 // Custom quest notification setup, it shows the next upcoming quest or the time until the new quests
 bool AchievementBarAQ::init(char const * title, char const * desc, char const * icon, bool isQuest) {
 
 	if (!AchievementBar::init(title, desc, icon, isQuest)) return false;
-	if (AutomaticQuests::isFeatureDisabled("quest-preview")) return true;
-	if (!isQuest) return true;
+	if (!isQuest || AutomaticQuests::isFeatureDisabled("quest-preview")) return true;
 
 	auto fields = m_fields.self();
 
@@ -15,41 +18,13 @@ bool AchievementBarAQ::init(char const * title, char const * desc, char const * 
 	auto quest = stats->getCompletedQuest(desc);
 	if (!quest) return true;
 
-	// Initialize variables
-	std::string iconString = "GJ_timeIcon_001.png";
-	std::string newDesc = "New quest in ";
-
-	// Find the new quest description and icon
-	if (auto newQuest = stats->getQueuedChallenge(quest->m_position)) {
-		newDesc = fmt::format("Collect {} ", (int)newQuest->m_goal);
-		switch ((int)newQuest->m_challengeType) {
-			case 1:
-				newDesc += "Mana Orbs.";
-				iconString = "currencyOrbIcon_001.png";
-				break;
-			case 2:
-				newDesc += "Silver Coins.";
-				iconString = "GJ_coinsIcon2_001.png";
-				break;
-			case 3:
-				newDesc += "Stars/Moons.";
-				iconString = "GJ_starsIcon_001.png";
-				break;
-		} // switch
-	} else {
-		auto currentTime = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
-		if (stats->m_challengeTime < 1048576) currentTime &= 1048575; // This attempts to fix the timer trim bug that misc bugfixes also fixes
-
-		auto timeLeft = (currentTime < stats->m_challengeTime) ? stats->m_challengeTime - currentTime : 0;
-		newDesc += (std::string)GameToolbox::getTimeString(timeLeft, true) + ".";
-	} // if
-
 	// Save references
 	auto mainLayer = getChildByType<CCLayerColor>(0);
 	auto textNode = mainLayer->getChildByType<CCNode>(4);
+	if (!textNode) return true;
 
 	// Create the new quest title
-	auto newTitleLabel = CCLabelBMFont::create("New Quest!", m_titleLabel->getFntFile());
+	auto newTitleLabel = Label::create("New Quest!", m_titleLabel->getFntFile());
 	newTitleLabel->setPosition(m_titleLabel->getPosition());
 	newTitleLabel->setScale(m_titleLabel->getScale());
 	newTitleLabel->setContentSize(m_titleLabel->getContentSize());
@@ -60,7 +35,7 @@ bool AchievementBarAQ::init(char const * title, char const * desc, char const * 
 
 	// Create the new quest description
 	auto newAchievementDescription = TextArea::create(
-		newDesc,
+		stats->getQuestDescriptionString(quest),
 		m_achievementDescription->m_fontFile.c_str(),
 		m_achievementDescription->m_scale,
 		m_achievementDescription->m_width,
@@ -78,6 +53,7 @@ bool AchievementBarAQ::init(char const * title, char const * desc, char const * 
 	fields->m_newAchievementDescription = newAchievementDescription;
 
 	// Create the new quest sprite
+	auto iconString = stats->getQuestIconString(quest);
 	auto newAchievementSprite = CCSprite::createWithSpriteFrameName(iconString.c_str());
 	newAchievementSprite->setPosition(m_achievementSprite->getPosition());
 	newAchievementSprite->setScale(m_achievementSprite->getScale());
@@ -89,7 +65,7 @@ bool AchievementBarAQ::init(char const * title, char const * desc, char const * 
 
 	// Calculate timings
 	const float fadeTime = 0.4;
-	const float delayTime = (AutomaticQuests::getQuestTime() - 0.8) / 2;
+	const float delayTime = (AutomaticQuests::getQuestTime() - 0.8) * 0.5;
 
 	// Setup fade out effects
 	m_titleLabel->runAction(CCSequence::createWithTwoActions(CCDelayTime::create(delayTime), CCFadeOut::create(fadeTime)));
@@ -102,7 +78,7 @@ bool AchievementBarAQ::init(char const * title, char const * desc, char const * 
 	newAchievementDescription->runAction(CCSequence::createWithTwoActions(CCDelayTime::create(delayTime), CCFadeIn::create(fadeTime)));
 
 	return true;
-} // init
+}
 
 // Handle fade effects correctly when adding custom elements to the notification
 void AchievementBarAQ::setOpacity(unsigned char alpha) {
@@ -118,7 +94,7 @@ void AchievementBarAQ::setOpacity(unsigned char alpha) {
 	m_titleLabel->setOpacity(0);
 	m_achievementSprite->setOpacity(0);
 	m_achievementDescription->setOpacity(0);
-} // setOpacity
+}
 
 // Extends the time the quest notification is displayed
 // Values taken from the android binary, thanks ghidra :)
@@ -137,4 +113,4 @@ void AchievementBarAQ::show() {
 	auto notifier = AchievementNotifier::sharedState();
 	auto action = CCCallFunc::create(notifier, callfunc_selector(AchievementNotifier::achievementDisplayFinished));
 	m_layerColor->runAction(CCSequence::createWithTwoActions(CCDelayTime::create(questTime), action));
-} // show
+}

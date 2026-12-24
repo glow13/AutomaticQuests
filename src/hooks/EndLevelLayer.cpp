@@ -9,7 +9,7 @@ class $modify(EndLevelLayer) {
         if (AutomaticQuests::isFeatureDisabled("quest-diamonds") || AutomaticQuests::isFeatureDisabled("auto-claim")) {
             EndLevelLayer::customSetup();
             return;
-        } // if
+        }
 
         // See if any diamonds were earned from quests
         auto stats = GameStatsManagerAQ::sharedState();
@@ -23,7 +23,7 @@ class $modify(EndLevelLayer) {
 
         // Make sure the quest diamonds still show correctly even if no stars were earned
         if (m_starsPosition.isZero()) m_starsPosition = m_diamondsPosition;
-    } // customSetup
+    }
 
     // This is needed for the above function to work
     void playDiamondEffect(float dt) {
@@ -31,5 +31,5 @@ class $modify(EndLevelLayer) {
         m_playLayer->m_diamonds = m_diamonds;
         EndLevelLayer::playDiamondEffect(dt);
         m_playLayer->m_diamonds = diamonds;
-    } // playDiamondEffect
+    }
 };

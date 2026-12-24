@@ -14,8 +14,8 @@ class $modify(AchievementNotifier) {
 
             // Make sure we haven't already claimed a quest at this position
             if (quest && stats->m_fields->m_completed[quest->m_position]) return;
-        } // if
+        }
 
         AchievementNotifier::notifyAchievement(title, desc, icon, isQuest);
-    } // notifyAchievement
+    }
 };

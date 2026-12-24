@@ -1,5 +1,9 @@
 #include "AutomaticQuestManager.hpp"
 
+#include <Geode/Geode.hpp>
+
+using namespace geode::prelude;
+
 void GameStatsManagerAQ::incrementChallenge(GJChallengeType type, int amount) {
 	GameStatsManager::incrementChallenge(type, amount);
 	if (AutomaticQuests::isFeatureDisabled("auto-claim")) return;
@@ -25,9 +29,9 @@ void GameStatsManagerAQ::incrementChallenge(GJChallengeType type, int amount) {
 
 			log::info("Automatically claimed \"{}\" for {} diamonds", quest->m_name, quest->m_reward);
 			processChallengeQueue(i);
-		} // if
-	} // for
-} // incrementChallenge
+		}
+	}
+}
 
 void GameStatsManagerAQ::resetQuestRewards() {
 	auto fields = m_fields.self();
@@ -38,7 +42,7 @@ void GameStatsManagerAQ::resetQuestRewards() {
 	fields->m_completed[3] = false;
 
 	tryGetChallenges();
-} // resetQuestRewards
+}
 
 // Resets the rewards to zero after use
 int GameStatsManagerAQ::getQuestRewardsAndReset() {
@@ -46,7 +50,7 @@ int GameStatsManagerAQ::getQuestRewardsAndReset() {
 		resetQuestRewards();
 		return rewards;
 	} else return 0;
-} // getQuestRewards
+}
 
 GJChallengeItem* GameStatsManagerAQ::getCompletedQuest(char const * desc) {
 	int amount;
@@ -55,15 +59,15 @@ GJChallengeItem* GameStatsManagerAQ::getCompletedQuest(char const * desc) {
 	if (!parseQuestInfo(desc, &amount, &type)) {
 		log::error("Failed to parse quest info!");
 		return nullptr;
-	} // if
+	}
 
 	for (auto [key, quest] : CCDictionaryExt<std::string, GJChallengeItem*>(m_activeChallenges)) {
-		if ((int)quest->m_goal == amount && quest->m_challengeType == type) return quest;
-	} // for
+		if (static_cast<int>(quest->m_goal) == amount && quest->m_challengeType == type) return quest;
+	}
 
 	log::error("Failed to find the completed quest!");
 	return nullptr;
-} // getCompletedQuest
+}
 
 bool GameStatsManagerAQ::parseQuestInfo(char const * desc, int * amount, GJChallengeType * type) {
 	int amountInt;
@@ -79,12 +83,49 @@ bool GameStatsManagerAQ::parseQuestInfo(char const * desc, int * amount, GJChall
 
 	*amount = amountInt;
 	return *type != GJChallengeType::Unknown;
-} // parseQuestInfo
+}
+
+std::string GameStatsManagerAQ::getQuestDescriptionString(GJChallengeItem* quest) {
+	if (quest) {
+		auto desc = fmt::format("Collect {} ", static_cast<int>(quest->m_goal));
+		switch (quest->m_challengeType) {
+			case GJChallengeType::Orbs:
+				return desc + "Mana Orbs.";
+			case GJChallengeType::UserCoins:
+				return desc + "Silver Coins.";
+			case GJChallengeType::Stars: [[fallthrough]];
+			case GJChallengeType::Moons:
+				return desc + "Stars/Moons.";
+			case GJChallengeType::Unknown: [[fallthrough]];
+			default: break;
+		}
+	}
+	auto currentTime = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
+	auto timeLeft = (currentTime < m_challengeTime) ? m_challengeTime - currentTime : 0;
+	return fmt::format("New quest in {}.", GameToolbox::getTimeString(timeLeft, true));
+}
+
+std::string GameStatsManagerAQ::getQuestIconString(GJChallengeItem* quest) {
+	if (quest) {
+		switch (quest->m_challengeType) {
+			case GJChallengeType::Orbs:
+				return "currencyOrbIcon_001.png";
+			case GJChallengeType::UserCoins:
+				return "GJ_coinsIcon2_001.png";
+			case GJChallengeType::Stars: [[fallthrough]];
+			case GJChallengeType::Moons:
+				return "GJ_starsIcon_001.png";
+			case GJChallengeType::Unknown: [[fallthrough]];
+			default: break;
+		}
+	}
+	return "GJ_timeIcon_001.png";
+}
 
 void GameStatsManagerAQ::tryGetChallenges() {
-	auto currentTime = std::chrono::system_clock::now();
-	if (std::chrono::system_clock::to_time_t(currentTime) > m_challengeTime) resetChallengeTimer();
-	if (areChallengesLoaded()) return;
+	auto currentTime = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
+	if (currentTime > m_challengeTime) resetChallengeTimer(); // m_challengeTime = 0
+	if (areChallengesLoaded()) return; // m_challengeTime > 0
 
 	auto fields = m_fields.self();
 	fields->m_getQuestTries++;
@@ -93,7 +134,7 @@ void GameStatsManagerAQ::tryGetChallenges() {
 	auto manager = GameLevelManager::sharedState();
 	manager->m_GJChallengeDelegate = fields;
 	manager->getGJChallenges();
-} // tryGetChallenges
+}
 
 void GameStatsManagerAQ::Fields::challengeStatusFinished() {
 	log::info("Load quests finished!");
@@ -102,8 +143,8 @@ void GameStatsManagerAQ::Fields::challengeStatusFinished() {
 	// Moved queued quests to the active state if possible
 	for (int i = 1; i <= 3; i++) {
 		if (!stats->getChallenge(i)) stats->processChallengeQueue(i);
-	} // for
-} // challengeStatusFinished
+	}
+}
 
 void GameStatsManagerAQ::Fields::challengeStatusFailed() {
 	if (stats->areChallengesLoaded() || stats->getActionByTag(5)) return;
@@ -114,12 +155,12 @@ void GameStatsManagerAQ::Fields::challengeStatusFailed() {
 		log::warn("Load quests failed!");
 		m_getQuestTries = 0;
 		return;
-	} // if
+	}
 
 	auto func = callfunc_selector(GameStatsManagerAQ::tryGetChallenges);
-	auto action = CCSequence::create(CCDelayTime::create(5), CCCallFunc::create(stats, func), 0);
+	auto action = CCSequence::createWithTwoActions(CCDelayTime::create(5), CCCallFunc::create(stats, func));
 	action->setTag(5);
 
 	auto actions = stats->getActionManager();
 	actions->addAction(action, stats, false);
-} // challengeStatusFailed
+}

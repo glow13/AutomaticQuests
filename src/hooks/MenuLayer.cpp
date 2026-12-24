@@ -14,9 +14,9 @@ class $modify(MenuLayer) {
         if (stats->areChallengesLoaded()) return true;
 
         // Load quests if not already loaded
-        log::info("Loading active quests...");
+        geode::log::info("Loading active quests...");
         stats->tryGetChallenges();
 
         return true;
-    } // init
+    }
 };
