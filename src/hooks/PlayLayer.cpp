@@ -25,4 +25,12 @@ class $modify(PlayLayer) {
         int newDiamonds = diamonds + stats->getQuestRewardsAndReset();
         PlayLayer::showNewBest(newReward, orbs, newDiamonds, demonKey, noRetry, noTitle);
     }
+
+    // Check for new quests, this is cheap because it checks the stored time variable before doing any web requests
+    void resetLevel() {
+        PlayLayer::resetLevel();
+
+        auto stats = GameStatsManagerAQ::sharedState();
+        stats->tryGetChallenges();
+    }
 };

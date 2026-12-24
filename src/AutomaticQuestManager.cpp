@@ -62,7 +62,7 @@ GJChallengeItem* GameStatsManagerAQ::getCompletedQuest(char const * desc) {
 	}
 
 	for (auto [key, quest] : CCDictionaryExt<std::string, GJChallengeItem*>(m_activeChallenges)) {
-		if (static_cast<int>(quest->m_goal) == amount && quest->m_challengeType == type) return quest;
+		if (quest->m_goal.value() == amount && quest->m_challengeType == type) return quest;
 	}
 
 	log::error("Failed to find the completed quest!");
@@ -87,7 +87,7 @@ bool GameStatsManagerAQ::parseQuestInfo(char const * desc, int * amount, GJChall
 
 std::string GameStatsManagerAQ::getQuestDescriptionString(GJChallengeItem* quest) {
 	if (quest) {
-		auto desc = fmt::format("Collect {} ", static_cast<int>(quest->m_goal));
+		auto desc = fmt::format("Collect {} ", quest->m_goal.value());
 		switch (quest->m_challengeType) {
 			case GJChallengeType::Orbs:
 				return desc + "Mana Orbs.";
