@@ -1,3 +1,9 @@
+# 1.2.0
+- Added 2.2091 support.
+- Check for new quests more often while playing.
+- General code improvements and cleanup.
+- Life is crazy sometimes, sorry for the wait :)
+
 # 1.1.2
 - Fixed a timer bug when showing the time remaining until the new quests appear.
 - Updated Geode version to v5.1.0.
